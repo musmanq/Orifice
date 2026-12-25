@@ -44,9 +44,17 @@ jobs:
           ls "$SDK/build-tools"
           test -x "$SDK/build-tools/34.0.0/aidl"
 
+      - name: Switch to Java 17 for the Gradle packaging stage
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Build debug APK
         shell: bash
-        run: buildozer -v android debug 2>&1 | tee build.log
+        run: |
+          java -version
+          buildozer -v android debug 2>&1 | tee build.log
 
       - name: Show the real error (only runs if the build failed)
         if: failure()
