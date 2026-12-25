@@ -48,18 +48,13 @@ jobs:
         shell: bash
         run: buildozer -v android debug 2>&1 | tee build.log
 
-      - name: Show the real error (only runs if the build failed)
+          - name: Show the real error (only runs if the build failed)
         if: failure()
         shell: bash
         run: |
-          echo "=== Lines mentioning a failed command or exception ==="
-          grep -n -E "# Command failed|Traceback|BuildozerException|Exception:|FAILED|CalledProcessError" build.log | tail -30
+          echo "=== Gradle: what went wrong ==="
+          grep -n -B3 -A25 -E "What went wrong|FAILURE: Build failed" build.log | sed 's/\x1b\[[0-9;]*m//g' | head -90
           echo
-          echo "=== Last 60 lines of the log ==="
-          tail -60 build.log
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OrificeCalculator-apk
-          path: bin/*.apk
+          echo "=== 40 lines before the first BUILD FAILED ==="
+          LN=$(grep -n "BUILD FAILED" build.log | head -1 | cut -d: -f1)
+          sed -n "$((LN-40)),$((LN+2))p" build.log | sed 's/\x1b\[[0-9;]*m//g'
