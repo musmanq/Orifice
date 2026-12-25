@@ -30,13 +30,13 @@ jobs:
       - name: First pass (downloads SDK/NDK, may stop at aidl)
         run: buildozer -v android debug || true
 
-      - name: Install build-tools 34.0.0 (fixes "Aidl not found")
+      - name: Install build-tools (fixes "Aidl not found")
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
           SDKM="$SDK/tools/bin/sdkmanager"
           ls "$SDK"
           yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
-          if ! "$SDKM" --sdk_root="$SDK" "platform-tools" "build-tools;34.0.0" "platforms;android-33"; then
+          if ! "$SDKM" --sdk_root="$SDK" "platform-tools" "build-tools;34.0.0" "build-tools;33.0.1" "platforms;android-33"; then
             echo "sdkmanager failed, copying from the runner's preinstalled SDK"
             mkdir -p "$SDK/build-tools"
             cp -r "$ANDROID_HOME/build-tools/34.0.0" "$SDK/build-tools/"
@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: buildozer -v android debug 2>&1 | tee build.log
 
-          - name: Show the real error (only runs if the build failed)
+      - name: Show the real error (only runs if the build failed)
         if: failure()
         shell: bash
         run: |
@@ -58,3 +58,9 @@ jobs:
           echo "=== 40 lines before the first BUILD FAILED ==="
           LN=$(grep -n "BUILD FAILED" build.log | head -1 | cut -d: -f1)
           sed -n "$((LN-40)),$((LN+2))p" build.log | sed 's/\x1b\[[0-9;]*m//g'
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrificeCalculator-apk
+          path: bin/*.apk
